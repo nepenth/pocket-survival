@@ -29,14 +29,13 @@ no simulator testing: the simulator is not an iPhone 11 on iOS 14, so results th
   only. See `apps/PocketAssistant/ci/build-llama-iphone11.sh`.
 - Measured on the iPhone 11 (1.1.1): PocketSurvivor 3B Q4_K_M writes about 12.4 tok/s, with the first
   word after about 9.7 s (3.2 tok/s before the A13 build).
-- The prompt budget is 448 tokens (LibLlama batch 512, context 1024). The A13 re-reads the kept chat
-  history on every turn.
+- On-device context is 2048 tokens (prompt budget 1536, read in 512-token chunks). The A13 re-reads the
+  kept chat history on every turn.
 - Diagnosing on the device: the owner sends `.ips` files from Settings > Privacy > Analytics Data
   (`CrucibleLLM-*.ips` for crashes, `JetsamEvent-*` for memory kills; most other reports are noise).
   Symbolicate them against the matching CI .ipa: `dwarfdump --uuid`, then `atos -l <load address>`.
   The app's own step log is in Settings > Diagnostics.
   `libimobiledevice` is installed on the Mac (`idevicecrashreport`) if the phone is plugged in.
-
 - **The phone's apps are installed with TrollStore**, which registers them as system apps. They don't
   appear in Finder's Files tab, and usbmux file sharing (`afcclient --documents`) refuses them. To
   copy content in, use Pocket Mirror's upload path: turn on Accept Uploads in the app, then run
@@ -44,14 +43,13 @@ no simulator testing: the simulator is not an iPhone 11 on iOS 14, so results th
 
 ## Layout
 - `apps/PocketAssistant`: on-device chat (llama.cpp submodule pinned at 4d828bd; don't bump it without a
-  reason)
+  reason).
 - Pocket Assistant and the kit Pi (`Models/KitPi.swift`): on the Pi's hotspot every name resolves to the Pi, so
   the default address is `survivalpi` (plus the Wi-Fi's .1 address). Chat goes to llama-server :8080
   (OpenAI API, photos as image_url data URLs), the model swap to the dashboard :80 `/api/swap`, library
   lookups to the dashboard's `/api/books/retrieve` and `/api/books/page/<id>/<n>` (a read-only pass-through to
   Lastbook :8890, added to `/usr/local/bin/kit-dashboard.py` on the Pi on 2026-11-20, original kept as
-  `.bak-20261120`; Lastbook itself admits other devices only with its access key) and kiwix-serve :8090. The phone's
-  context is 2048 tokens (prompt budget 1536, read in 512-token chunks).
+  `.bak-20261120`; Lastbook itself admits other devices only with its access key) and kiwix-serve :8090.
 - Pi models: `/srv/kit/models`; a vision model's `mmproj-<name>*.gguf` is paired by `/usr/local/bin/kit-mmproj`.
   `/srv/kit/model-guide.json` says which model to use for what (shown in the Pi chat page's menu and Models
   panel via `/api/models`); update it when models change. Default: Gemma 4 E4B (Qwen3.5 4B for calculations).
@@ -66,7 +64,7 @@ no simulator testing: the simulator is not an iPhone 11 on iOS 14, so results th
   because plain-http pages aren't a secure context. Bundle id `net.pocketsurvival.mirror`; build number =
   CI run number.
 - `content/` (never committed): a symlink to `/Volumes/DevScratch/pocket-survival-content` on the
-  owner's external SSD, which holds the maps and later the library and books. Keep it off the internal
+  owner's external SSD, which holds the maps, library, guide, and books. Keep it off the internal
   disk; if the SSD isn't mounted, the scripts fail rather than filling the laptop.
 - Public repo: `ci/privacy-check.sh` runs in CI and fails on home paths, personal emails, private IPs,
   keys and device IDs. Keep owner details out of committed files: no names, location, KB URLs.
